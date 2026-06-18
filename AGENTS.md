@@ -411,6 +411,7 @@ When editing:
 - Do not add milestones beyond Milestone 18 unless explicitly requested.
 - Do not change app code when the user asks only for documentation or project guidance.
 - Experimental simulator-first UX changes should first be implemented in an isolated lab/workspace page. Do not replace the main milestone system until the lab is reviewed and approved.
+- For future simulator-first work, do not describe the workspace UI as a lesson, tutorial, or slideshow. Prefer simulator terms such as simulation level, circuit level, component view, workspace, signal, state, probe, trace, and waveform. Existing milestone UI wording can remain unchanged until the user explicitly asks to revise it.
 
 
 ## Planning Rule

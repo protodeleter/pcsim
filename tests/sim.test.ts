@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  applyEightBitInputValue,
+  applyLabInputTransition,
+  applyFourBitInputValue,
   applyManualInputValue,
+  applyThirtyTwoBitInputValue,
+  createClockLowInputState,
   createCircuitSnapshot,
   createManualInputEvents,
+  createPulseClockInputState,
+  createSimulationEvents,
+  getInitialLabMemoryState,
   getInitialLabInputState,
   getManualInputControls,
   stepLabSimulation,
@@ -15,6 +23,10 @@ import {
   initializeWaveformHistory,
   removeProbeSamples,
 } from '../src/components/workspace-lab/probeUtils';
+import {
+  getEightBitPhysicalCutawayModel,
+  getEightBitPhysicalInspectableNodeIds,
+} from '../src/components/workspace-lab/physicalCutawayUtils';
 import { simulateAlu } from '../src/sim/alu';
 import { simulateAluAddInternals } from '../src/sim/aluInternals';
 import { simulateAluSubInternals } from '../src/sim/aluSubInternals';
@@ -132,10 +144,12 @@ test('workspace lab manual mode step holds input state', () => {
     ...getInitialLabInputState(),
     inverterInput: 1,
   };
-  const previous = createCircuitSnapshot('inverter', inputState);
+  const memoryState = getInitialLabMemoryState();
+  const previous = createCircuitSnapshot('inverter', inputState, memoryState);
   const result = stepLabSimulation({
     circuitId: 'inverter',
     inputState,
+    memoryState,
     mode: 'manual',
     previous,
     tick: 3,
@@ -148,10 +162,12 @@ test('workspace lab manual mode step holds input state', () => {
 
 test('workspace lab auto stimulus step changes input state', () => {
   const inputState = getInitialLabInputState();
-  const previous = createCircuitSnapshot('inverter', inputState);
+  const memoryState = getInitialLabMemoryState();
+  const previous = createCircuitSnapshot('inverter', inputState, memoryState);
   const result = stepLabSimulation({
     circuitId: 'inverter',
     inputState,
+    memoryState,
     mode: 'auto-stimulus',
     previous,
     tick: 5,
@@ -324,11 +340,13 @@ test('workspace lab manual mode step records same probed input value', () => {
     ...getInitialLabInputState(),
     inverterInput: 1 as const,
   };
-  const previous = createCircuitSnapshot('inverter', inputState);
+  const memoryState = getInitialLabMemoryState();
+  const previous = createCircuitSnapshot('inverter', inputState, memoryState);
   const probe = createProbeFromNode(previous.nodes.find((node) => node.id === 'inverter-input-a')!);
   const result = stepLabSimulation({
     circuitId: 'inverter',
     inputState,
+    memoryState,
     mode: 'manual',
     previous,
     tick: 1,
@@ -343,11 +361,13 @@ test('workspace lab manual mode step records same probed input value', () => {
 
 test('workspace lab auto stimulus step records changed probed values', () => {
   const inputState = getInitialLabInputState();
-  const previous = createCircuitSnapshot('transistor', inputState);
+  const memoryState = getInitialLabMemoryState();
+  const previous = createCircuitSnapshot('transistor', inputState, memoryState);
   const probe = createProbeFromNode(previous.nodes.find((node) => node.id === 'transistor-gate')!);
   const result = stepLabSimulation({
     circuitId: 'transistor',
     inputState,
+    memoryState,
     mode: 'auto-stimulus',
     previous,
     tick: 1,
@@ -358,6 +378,1005 @@ test('workspace lab auto stimulus step records changed probed values', () => {
     history.map((sample) => sample.value),
     ['0', '1'],
   );
+});
+
+test('workspace lab SR latch preserves set, reset, hold, and invalid state', () => {
+  let inputState = getInitialLabInputState();
+  let memoryState = getInitialLabMemoryState();
+
+  let nextInputState = { ...inputState, srSBar: 0 as const, srRBar: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'sr-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.srQ, 1);
+  assert.equal(memoryState.srQBar, 0);
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, srSBar: 1 as const, srRBar: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'sr-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.srQ, 1);
+  assert.equal(createCircuitSnapshot('sr-latch', nextInputState, memoryState).status, 'HOLD: Q=1, Q̅=0');
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, srSBar: 1 as const, srRBar: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'sr-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.srQ, 0);
+  assert.equal(memoryState.srQBar, 1);
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, srSBar: 0 as const, srRBar: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'sr-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  const invalidSnapshot = createCircuitSnapshot('sr-latch', nextInputState, memoryState);
+  assert.equal(memoryState.srQ, 1);
+  assert.equal(memoryState.srQBar, 1);
+  assert.ok(invalidSnapshot.status.includes('INVALID / forbidden state'));
+});
+
+test('workspace lab D latch follows D when enabled and holds when disabled', () => {
+  let inputState = getInitialLabInputState();
+  let memoryState = getInitialLabMemoryState();
+
+  let nextInputState = { ...inputState, dLatchD: 1 as const, dLatchEnable: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.dLatchQ, 1);
+  assert.equal(getProbeValue(createCircuitSnapshot('d-latch', nextInputState, memoryState), 'd-latch-output-q'), '1');
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dLatchD: 0 as const, dLatchEnable: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-latch',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.dLatchQ, 1);
+  assert.equal(createCircuitSnapshot('d-latch', nextInputState, memoryState).status, 'HOLD: Q=1, Q̅=0');
+});
+
+test('workspace lab D flip-flop captures D only on rising clock edge', () => {
+  let inputState = getInitialLabInputState();
+  let memoryState = getInitialLabMemoryState();
+
+  let nextInputState = { ...inputState, dFlipFlopD: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.dFlipFlop.master, 1);
+  assert.equal(memoryState.dFlipFlop.q, 0);
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dFlipFlopClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.dFlipFlop.q, 1);
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dFlipFlopD: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.dFlipFlop.q, 1);
+
+  const previous = createCircuitSnapshot('d-flip-flop', nextInputState, memoryState);
+  const result = stepLabSimulation({
+    circuitId: 'd-flip-flop',
+    inputState: nextInputState,
+    memoryState,
+    mode: 'manual',
+    previous,
+    tick: 7,
+  });
+  assert.equal(result.memoryState.dFlipFlop.q, 1);
+  assert.equal(getProbeValue(result.snapshot, 'dff-edge-detector'), '0');
+});
+
+test('workspace lab rising edge detection works after clock returns low', () => {
+  let inputState = getInitialLabInputState();
+  let memoryState = getInitialLabMemoryState();
+
+  let nextInputState = { ...inputState, dFlipFlopD: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dFlipFlopClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(getProbeValue(createCircuitSnapshot('d-flip-flop', nextInputState, memoryState), 'dff-edge-detector'), '1');
+
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dFlipFlopClock: 0 as const, dFlipFlopD: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  inputState = nextInputState;
+  nextInputState = { ...inputState, dFlipFlopClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'd-flip-flop',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+
+  assert.equal(memoryState.dFlipFlop.q, 0);
+  assert.equal(getProbeValue(createCircuitSnapshot('d-flip-flop', nextInputState, memoryState), 'dff-input-clock'), '1');
+});
+
+test('workspace lab 1-bit register writes only when Write Enable is 1 on rising edge', () => {
+  let inputState = getInitialLabInputState();
+  let memoryState = getInitialLabMemoryState();
+
+  let nextInputState = {
+    ...inputState,
+    registerCellD: 1 as const,
+    registerCellWriteEnable: 0 as const,
+    registerCellClock: 1 as const,
+  };
+  memoryState = applyLabInputTransition({
+    circuitId: 'register-cell',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.registerCell.q, 0);
+
+  inputState = { ...nextInputState, registerCellClock: 0 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'register-cell',
+    previousInputState: nextInputState,
+    nextInputState: inputState,
+    memoryState,
+  });
+  nextInputState = {
+    ...inputState,
+    registerCellWriteEnable: 1 as const,
+    registerCellClock: 1 as const,
+  };
+  memoryState = applyLabInputTransition({
+    circuitId: 'register-cell',
+    previousInputState: inputState,
+    nextInputState,
+    memoryState,
+  });
+  assert.equal(memoryState.registerCell.q, 1);
+  assert.equal(getProbeValue(createCircuitSnapshot('register-cell', nextInputState, memoryState), 'register-cell-output-q'), '1');
+});
+
+test('workspace lab 4-bit register captures D on rising edge when Write Enable is 1', () => {
+  let inputState = applyFourBitInputValue(getInitialLabInputState(), 10);
+  inputState = { ...inputState, fourBitWriteEnable: 1 as const };
+  let memoryState = getInitialLabMemoryState();
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState,
+  });
+  const edgeInputState = { ...inputState, fourBitClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  const snapshot = createCircuitSnapshot('four-bit-register', edgeInputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'four-bit-d-bus'), '1010');
+  assert.equal(getProbeValue(snapshot, 'four-bit-q-bus'), '1010');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '10');
+});
+
+test('workspace lab 4-bit register holds on rising edge when Write Enable is 0', () => {
+  let inputState = applyFourBitInputValue(getInitialLabInputState(), 5);
+  let memoryState = getInitialLabMemoryState();
+  let edgeInputState = { ...inputState, fourBitWriteEnable: 1 as const, fourBitClock: 1 as const };
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  assert.equal(getProbeValue(createCircuitSnapshot('four-bit-register', edgeInputState, memoryState), 'four-bit-q-bus'), '0101');
+
+  inputState = applyFourBitInputValue({ ...edgeInputState, fourBitClock: 0 as const }, 10);
+  memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: edgeInputState,
+    nextInputState: inputState,
+    memoryState,
+  });
+  edgeInputState = { ...inputState, fourBitWriteEnable: 0 as const, fourBitClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+
+  const snapshot = createCircuitSnapshot('four-bit-register', edgeInputState, memoryState);
+  assert.equal(getProbeValue(snapshot, 'four-bit-d-bus'), '1010');
+  assert.equal(getProbeValue(snapshot, 'four-bit-q-bus'), '0101');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '5');
+});
+
+test('workspace lab 4-bit register holds when there is no rising edge', () => {
+  const inputState = {
+    ...applyFourBitInputValue(getInitialLabInputState(), 15),
+    fourBitWriteEnable: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot('four-bit-register', inputState, memoryState);
+  const result = stepLabSimulation({
+    circuitId: 'four-bit-register',
+    inputState,
+    memoryState,
+    mode: 'manual',
+    previous,
+    tick: 4,
+  });
+
+  assert.equal(getProbeValue(result.snapshot, 'four-bit-q-bus'), '0000');
+  assert.equal(result.events[0].message, 'Tick 4: simulation stepped; input state held.');
+});
+
+test('workspace lab 4-bit register pulse clock causes one rising-edge capture', () => {
+  const lowInputState = {
+    ...applyFourBitInputValue(getInitialLabInputState(), 15),
+    fourBitWriteEnable: 1 as const,
+    fourBitClock: 0 as const,
+  };
+  const lowMemoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: lowInputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const pulseInputState = { ...lowInputState, fourBitClock: 1 as const };
+  const pulseMemoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: lowInputState,
+    nextInputState: pulseInputState,
+    memoryState: lowMemoryState,
+  });
+  const snapshot = createCircuitSnapshot('four-bit-register', pulseInputState, pulseMemoryState);
+
+  assert.equal(getProbeValue(snapshot, 'four-bit-edge-detector'), '1');
+  assert.equal(getProbeValue(snapshot, 'four-bit-q-bus'), '1111');
+});
+
+test('workspace lab manual 4-bit D update changes only that bit', () => {
+  const inputState = {
+    ...applyFourBitInputValue(getInitialLabInputState(), 10),
+    fourBitWriteEnable: 1 as const,
+    fourBitClock: 1 as const,
+  };
+  const nextState = applyManualInputValue(inputState, 'fourBitD2', 1);
+
+  assert.equal(nextState.fourBitD3, 1);
+  assert.equal(nextState.fourBitD2, 1);
+  assert.equal(nextState.fourBitD1, 1);
+  assert.equal(nextState.fourBitD0, 0);
+  assert.equal(nextState.fourBitWriteEnable, 1);
+  assert.equal(nextState.fourBitClock, 1);
+});
+
+test('workspace lab 4-bit register reset initializes Q to 0000', () => {
+  const memoryState = getInitialLabMemoryState();
+  const snapshot = createCircuitSnapshot('four-bit-register', getInitialLabInputState(), memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'four-bit-q-bus'), '0000');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '0');
+});
+
+test('workspace lab 4-bit waveform probe extraction works for buses and controls', () => {
+  const inputState = {
+    ...applyFourBitInputValue(getInitialLabInputState(), 10),
+    fourBitWriteEnable: 1 as const,
+    fourBitClock: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const snapshot = createCircuitSnapshot('four-bit-register', inputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'four-bit-d-bus'), '1010');
+  assert.equal(getProbeValue(snapshot, 'four-bit-write-enable'), '1');
+  assert.equal(getProbeValue(snapshot, 'four-bit-clock'), '1');
+  assert.equal(getProbeValue(snapshot, 'four-bit-q-bus'), '1010');
+});
+
+test('workspace lab 4-bit event generation reports capture and hold', () => {
+  const captureInput = {
+    ...applyFourBitInputValue(getInitialLabInputState(), 10),
+    fourBitWriteEnable: 1 as const,
+    fourBitClock: 1 as const,
+  };
+  const captureMemory = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: captureInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot('four-bit-register', getInitialLabInputState(), getInitialLabMemoryState());
+  const captureSnapshot = createCircuitSnapshot('four-bit-register', captureInput, captureMemory);
+  const captureEvents = createSimulationEvents(9, 'four-bit-register', previous, captureSnapshot);
+
+  assert.ok(captureEvents.some((event) => event.message === 'Tick 9: 4-bit register captured D=1010.'));
+
+  const holdInput = { ...captureInput, fourBitWriteEnable: 0 as const };
+  const holdMemory = applyLabInputTransition({
+    circuitId: 'four-bit-register',
+    previousInputState: { ...captureInput, fourBitClock: 0 as const },
+    nextInputState: holdInput,
+    memoryState: captureMemory,
+  });
+  const holdSnapshot = createCircuitSnapshot('four-bit-register', holdInput, holdMemory);
+  const holdEvents = createSimulationEvents(10, 'four-bit-register', captureSnapshot, holdSnapshot);
+
+  assert.ok(holdEvents.some((event) => event.message === 'Tick 10: Write Enable is 0, register held Q=1010.'));
+});
+
+test('workspace lab 8-bit register captures D on rising edge when Write Enable is 1', () => {
+  let inputState = applyEightBitInputValue(getInitialLabInputState(), 170);
+  inputState = { ...inputState, eightBitWriteEnable: 1 as const };
+  let memoryState = getInitialLabMemoryState();
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState,
+  });
+  const edgeInputState = { ...inputState, eightBitClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  const snapshot = createCircuitSnapshot('eight-bit-register', edgeInputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'eight-bit-d-bus'), '10101010');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-q-bus'), '10101010');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '170');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Hex')?.value, '0xAA');
+});
+
+test('workspace lab 8-bit register holds on rising edge when Write Enable is 0', () => {
+  let inputState = applyEightBitInputValue(getInitialLabInputState(), 15);
+  let memoryState = getInitialLabMemoryState();
+  let edgeInputState = { ...inputState, eightBitWriteEnable: 1 as const, eightBitClock: 1 as const };
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  assert.equal(
+    getProbeValue(createCircuitSnapshot('eight-bit-register', edgeInputState, memoryState), 'eight-bit-q-bus'),
+    '00001111',
+  );
+
+  inputState = applyEightBitInputValue({ ...edgeInputState, eightBitClock: 0 as const }, 240);
+  memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: edgeInputState,
+    nextInputState: inputState,
+    memoryState,
+  });
+  edgeInputState = { ...inputState, eightBitWriteEnable: 0 as const, eightBitClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+
+  const snapshot = createCircuitSnapshot('eight-bit-register', edgeInputState, memoryState);
+  assert.equal(getProbeValue(snapshot, 'eight-bit-d-bus'), '11110000');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-q-bus'), '00001111');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '15');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Hex')?.value, '0x0F');
+});
+
+test('workspace lab 8-bit register holds when there is no rising edge', () => {
+  const inputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 255),
+    eightBitWriteEnable: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot('eight-bit-register', inputState, memoryState);
+  const result = stepLabSimulation({
+    circuitId: 'eight-bit-register',
+    inputState,
+    memoryState,
+    mode: 'manual',
+    previous,
+    tick: 12,
+  });
+
+  assert.equal(getProbeValue(result.snapshot, 'eight-bit-q-bus'), '00000000');
+  assert.equal(result.events[0].message, 'Tick 12: simulation stepped; input state held.');
+});
+
+test('workspace lab 8-bit register pulse clock causes one rising-edge capture', () => {
+  const highInputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 255),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const lowInputState = createClockLowInputState('eight-bit-register', highInputState);
+  const lowMemoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: highInputState,
+    nextInputState: lowInputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const pulseInputState = createPulseClockInputState('eight-bit-register', lowInputState);
+  const pulseMemoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: lowInputState,
+    nextInputState: pulseInputState,
+    memoryState: lowMemoryState,
+  });
+  const snapshot = createCircuitSnapshot('eight-bit-register', pulseInputState, pulseMemoryState);
+
+  assert.equal(getProbeValue(snapshot, 'eight-bit-edge-detector'), '1');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-q-bus'), '11111111');
+});
+
+test('workspace lab manual 8-bit D update changes only that bit', () => {
+  const inputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 170),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const nextState = applyManualInputValue(inputState, 'eightBitD6', 1);
+
+  assert.equal(nextState.eightBitD7, 1);
+  assert.equal(nextState.eightBitD6, 1);
+  assert.equal(nextState.eightBitD5, 1);
+  assert.equal(nextState.eightBitD4, 0);
+  assert.equal(nextState.eightBitD3, 1);
+  assert.equal(nextState.eightBitD2, 0);
+  assert.equal(nextState.eightBitD1, 1);
+  assert.equal(nextState.eightBitD0, 0);
+  assert.equal(nextState.eightBitWriteEnable, 1);
+  assert.equal(nextState.eightBitClock, 1);
+});
+
+test('workspace lab 8-bit register reset initializes Q to 00000000', () => {
+  const memoryState = getInitialLabMemoryState();
+  const snapshot = createCircuitSnapshot('eight-bit-register', getInitialLabInputState(), memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'eight-bit-q-bus'), '00000000');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Decimal')?.value, '0');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Hex')?.value, '0x00');
+});
+
+test('workspace lab 8-bit waveform probe extraction works for buses and controls', () => {
+  const inputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 170),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const snapshot = createCircuitSnapshot('eight-bit-register', inputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'eight-bit-d-bus'), '10101010');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-write-enable'), '1');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-clock'), '1');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-q-bus'), '10101010');
+});
+
+test('workspace lab 8-bit physical cutaway maps D and Q bits to visual active states', () => {
+  const inputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 170),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const snapshot = createCircuitSnapshot('eight-bit-register', inputState, memoryState);
+  const model = getEightBitPhysicalCutawayModel(snapshot, 'eight-bit-cell-7');
+
+  assert.deepEqual(
+    model.cells.map((cell) => cell.dActive),
+    [true, false, true, false, true, false, true, false],
+  );
+  assert.deepEqual(
+    model.cells.map((cell) => cell.storageActive),
+    [true, false, true, false, true, false, true, false],
+  );
+  assert.equal(model.qBus.state, '10101010');
+});
+
+test('workspace lab 8-bit physical cutaway selected cell details match runtime state', () => {
+  const inputState = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 240),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const snapshot = createCircuitSnapshot('eight-bit-register', inputState, memoryState);
+  const model = getEightBitPhysicalCutawayModel(snapshot, 'eight-bit-cell-4-storage');
+
+  assert.equal(model.selectedBit, 4);
+  assert.equal(model.selectedCell.storageNodeId, 'eight-bit-cell-4-storage');
+  assert.equal(model.selectedCell.dContactNodeId, 'eight-bit-cell-4-d-contact');
+  assert.equal(model.selectedCell.qContactNodeId, 'eight-bit-cell-4-q-contact');
+  assert.equal(model.selectedCell.dSignal, 1);
+  assert.equal(model.selectedCell.qSignal, 1);
+});
+
+test('workspace lab 8-bit physical cutaway separates write capture from armed and hold paths', () => {
+  const armedInput = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 85),
+    eightBitWriteEnable: 1 as const,
+  };
+  const armedMemory = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: armedInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const armedModel = getEightBitPhysicalCutawayModel(
+    createCircuitSnapshot('eight-bit-register', armedInput, armedMemory),
+    'eight-bit-cell-0',
+  );
+
+  assert.equal(armedModel.writePath.armed, true);
+  assert.equal(armedModel.writePath.active, false);
+  assert.equal(armedModel.holdPath.active, false);
+
+  const captureInput = { ...armedInput, eightBitClock: 1 as const };
+  const captureMemory = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: armedInput,
+    nextInputState: captureInput,
+    memoryState: armedMemory,
+  });
+  const captureModel = getEightBitPhysicalCutawayModel(
+    createCircuitSnapshot('eight-bit-register', captureInput, captureMemory),
+    'eight-bit-cell-0',
+  );
+
+  assert.equal(captureModel.writePath.active, true);
+
+  const holdInput = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 255),
+    eightBitWriteEnable: 0 as const,
+  };
+  const holdModel = getEightBitPhysicalCutawayModel(
+    createCircuitSnapshot('eight-bit-register', holdInput, getInitialLabMemoryState()),
+    'eight-bit-cell-0',
+  );
+
+  assert.equal(holdModel.writePath.armed, false);
+  assert.equal(holdModel.writePath.active, false);
+  assert.equal(holdModel.holdPath.active, true);
+});
+
+test('workspace lab 8-bit physical cutaway inspector node ids exist', () => {
+  const snapshot = createCircuitSnapshot(
+    'eight-bit-register',
+    getInitialLabInputState(),
+    getInitialLabMemoryState(),
+  );
+  const nodeIds = new Set(snapshot.nodes.map((node) => node.id));
+
+  for (const nodeId of getEightBitPhysicalInspectableNodeIds(3)) {
+    assert.equal(nodeIds.has(nodeId), true, `${nodeId} should exist`);
+  }
+
+  assert.equal(getProbeValue(snapshot, 'eight-bit-cell-3-storage'), '0');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-cell-3-d-contact'), '0');
+  assert.equal(getProbeValue(snapshot, 'eight-bit-cell-3-q-contact'), '0');
+});
+
+test('workspace lab 8-bit event generation reports capture and hold', () => {
+  const captureInput = {
+    ...applyEightBitInputValue(getInitialLabInputState(), 170),
+    eightBitWriteEnable: 1 as const,
+    eightBitClock: 1 as const,
+  };
+  const captureMemory = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: captureInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot('eight-bit-register', getInitialLabInputState(), getInitialLabMemoryState());
+  const captureSnapshot = createCircuitSnapshot('eight-bit-register', captureInput, captureMemory);
+  const captureEvents = createSimulationEvents(13, 'eight-bit-register', previous, captureSnapshot);
+
+  assert.ok(captureEvents.some((event) => event.message === 'Tick 13: 8-bit register captured D=10101010.'));
+
+  const holdInput = { ...captureInput, eightBitWriteEnable: 0 as const };
+  const holdMemory = applyLabInputTransition({
+    circuitId: 'eight-bit-register',
+    previousInputState: { ...captureInput, eightBitClock: 0 as const },
+    nextInputState: holdInput,
+    memoryState: captureMemory,
+  });
+  const holdSnapshot = createCircuitSnapshot('eight-bit-register', holdInput, holdMemory);
+  const holdEvents = createSimulationEvents(14, 'eight-bit-register', captureSnapshot, holdSnapshot);
+
+  assert.ok(holdEvents.some((event) => event.message === 'Tick 14: Write Enable is 0, register held Q=10101010.'));
+});
+
+test('workspace lab 32-bit register captures D on rising edge when Write Enable is 1', () => {
+  let inputState = applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xaaaaaaaan);
+  inputState = { ...inputState, thirtyTwoBitWriteEnable: 1 as const };
+  let memoryState = getInitialLabMemoryState();
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState,
+  });
+  const edgeInputState = { ...inputState, thirtyTwoBitClock: 1 as const };
+  memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  const snapshot = createCircuitSnapshot('thirty-two-bit-register', edgeInputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-d-bus'), '10101010 10101010 10101010 10101010');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-bus'), '10101010 10101010 10101010 10101010');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q unsigned')?.value, '2863311530');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q hex')?.value, '0xAAAAAAAA');
+});
+
+test('workspace lab 32-bit register holds on rising edge when Write Enable is 0', () => {
+  let inputState = applyThirtyTwoBitInputValue(getInitialLabInputState(), 0x0000000fn);
+  let memoryState = getInitialLabMemoryState();
+  let edgeInputState = {
+    ...inputState,
+    thirtyTwoBitWriteEnable: 1 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+
+  memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+  assert.equal(
+    getProbeValue(
+      createCircuitSnapshot('thirty-two-bit-register', edgeInputState, memoryState),
+      'thirty-two-bit-q-bus',
+    ),
+    '00000000 00000000 00000000 00001111',
+  );
+
+  inputState = applyThirtyTwoBitInputValue(
+    { ...edgeInputState, thirtyTwoBitClock: 0 as const },
+    0x000000ffn,
+  );
+  memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: edgeInputState,
+    nextInputState: inputState,
+    memoryState,
+  });
+  edgeInputState = {
+    ...inputState,
+    thirtyTwoBitWriteEnable: 0 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+  memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: inputState,
+    nextInputState: edgeInputState,
+    memoryState,
+  });
+
+  const snapshot = createCircuitSnapshot('thirty-two-bit-register', edgeInputState, memoryState);
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-d-bus'), '00000000 00000000 00000000 11111111');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-bus'), '00000000 00000000 00000000 00001111');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q unsigned')?.value, '15');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q hex')?.value, '0x0000000F');
+});
+
+test('workspace lab 32-bit register holds when there is no rising edge', () => {
+  const inputState = {
+    ...applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xffffffffn),
+    thirtyTwoBitWriteEnable: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot('thirty-two-bit-register', inputState, memoryState);
+  const result = stepLabSimulation({
+    circuitId: 'thirty-two-bit-register',
+    inputState,
+    memoryState,
+    mode: 'manual',
+    previous,
+    tick: 15,
+  });
+
+  assert.equal(getProbeValue(result.snapshot, 'thirty-two-bit-q-bus'), '00000000 00000000 00000000 00000000');
+  assert.equal(result.events[0].message, 'Tick 15: simulation stepped; input state held.');
+});
+
+test('workspace lab 32-bit register pulse clock causes one rising-edge capture', () => {
+  const highInputState = {
+    ...applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xffffffffn),
+    thirtyTwoBitWriteEnable: 1 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+  const lowInputState = createClockLowInputState('thirty-two-bit-register', highInputState);
+  const lowMemoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: highInputState,
+    nextInputState: lowInputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const pulseInputState = createPulseClockInputState('thirty-two-bit-register', lowInputState);
+  const pulseMemoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: lowInputState,
+    nextInputState: pulseInputState,
+    memoryState: lowMemoryState,
+  });
+  const snapshot = createCircuitSnapshot('thirty-two-bit-register', pulseInputState, pulseMemoryState);
+
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-edge-detector'), '1');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-bus'), '11111111 11111111 11111111 11111111');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q hex')?.value, '0xFFFFFFFF');
+});
+
+test('workspace lab manual 32-bit D update changes only that bit', () => {
+  const inputState = {
+    ...applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xaaaaaaaan),
+    thirtyTwoBitWriteEnable: 1 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+  const nextState = applyManualInputValue(inputState, 'thirtyTwoBitD6', 1);
+
+  assert.equal(nextState.thirtyTwoBitD7, 1);
+  assert.equal(nextState.thirtyTwoBitD6, 1);
+  assert.equal(nextState.thirtyTwoBitD5, 1);
+  assert.equal(nextState.thirtyTwoBitD4, 0);
+  assert.equal(nextState.thirtyTwoBitD3, 1);
+  assert.equal(nextState.thirtyTwoBitD2, 0);
+  assert.equal(nextState.thirtyTwoBitD1, 1);
+  assert.equal(nextState.thirtyTwoBitD0, 0);
+  assert.equal(nextState.thirtyTwoBitWriteEnable, 1);
+  assert.equal(nextState.thirtyTwoBitClock, 1);
+});
+
+test('workspace lab 32-bit quick inputs represent AAAAAAAA and FFFFFFFF correctly', () => {
+  const aaInput = applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xaaaaaaaan);
+  const aaMemory = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: aaInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const ffInput = applyThirtyTwoBitInputValue(getInitialLabInputState(), 0xffffffffn);
+  const ffMemory = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: ffInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const aaSnapshot = createCircuitSnapshot(
+    'thirty-two-bit-register',
+    aaInput,
+    aaMemory,
+  );
+  const ffSnapshot = createCircuitSnapshot(
+    'thirty-two-bit-register',
+    ffInput,
+    ffMemory,
+  );
+
+  assert.equal(aaSnapshot.inputs.find((input) => input.label === 'D hex')?.value, '0xAAAAAAAA');
+  assert.equal(
+    aaSnapshot.inputs.find((input) => input.label === 'D[31:0] binary')?.value,
+    '10101010 10101010 10101010 10101010',
+  );
+  assert.equal(ffSnapshot.inputs.find((input) => input.label === 'D hex')?.value, '0xFFFFFFFF');
+  assert.equal(ffSnapshot.inputs.find((input) => input.label === 'D unsigned')?.value, '4294967295');
+});
+
+test('workspace lab 32-bit register reset initializes Q to 0x00000000', () => {
+  const snapshot = createCircuitSnapshot(
+    'thirty-two-bit-register',
+    getInitialLabInputState(),
+    getInitialLabMemoryState(),
+  );
+
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-bus'), '00000000 00000000 00000000 00000000');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q unsigned')?.value, '0');
+  assert.equal(snapshot.outputs.find((output) => output.label === 'Q hex')?.value, '0x00000000');
+});
+
+test('workspace lab 32-bit waveform probe extraction works for buses and controls', () => {
+  const inputState = {
+    ...applyThirtyTwoBitInputValue(getInitialLabInputState(), 0x0000ffffn),
+    thirtyTwoBitWriteEnable: 1 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+  const memoryState = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: inputState,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const snapshot = createCircuitSnapshot('thirty-two-bit-register', inputState, memoryState);
+
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-d-bus'), '00000000 00000000 11111111 11111111');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-d-byte-1'), '11111111');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-write-enable'), '1');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-clock'), '1');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-bus'), '00000000 00000000 11111111 11111111');
+  assert.equal(getProbeValue(snapshot, 'thirty-two-bit-q-byte-0'), '11111111');
+});
+
+test('workspace lab 32-bit event generation reports capture and hold', () => {
+  const captureInput = {
+    ...applyThirtyTwoBitInputValue(getInitialLabInputState(), 0x000000ffn),
+    thirtyTwoBitWriteEnable: 1 as const,
+    thirtyTwoBitClock: 1 as const,
+  };
+  const captureMemory = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: captureInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const previous = createCircuitSnapshot(
+    'thirty-two-bit-register',
+    getInitialLabInputState(),
+    getInitialLabMemoryState(),
+  );
+  const captureSnapshot = createCircuitSnapshot(
+    'thirty-two-bit-register',
+    captureInput,
+    captureMemory,
+  );
+  const captureEvents = createSimulationEvents(16, 'thirty-two-bit-register', previous, captureSnapshot);
+
+  assert.ok(captureEvents.some((event) => event.message === 'Tick 16: 32-bit register captured D=0x000000FF.'));
+
+  const holdInput = { ...captureInput, thirtyTwoBitWriteEnable: 0 as const };
+  const holdMemory = applyLabInputTransition({
+    circuitId: 'thirty-two-bit-register',
+    previousInputState: { ...captureInput, thirtyTwoBitClock: 0 as const },
+    nextInputState: holdInput,
+    memoryState: captureMemory,
+  });
+  const holdSnapshot = createCircuitSnapshot('thirty-two-bit-register', holdInput, holdMemory);
+  const holdEvents = createSimulationEvents(17, 'thirty-two-bit-register', captureSnapshot, holdSnapshot);
+
+  assert.ok(holdEvents.some((event) => event.message === 'Tick 17: Write Enable is 0, register held Q=0x000000FF.'));
+});
+
+test('workspace lab stateful probe values expose Q, Clock, and Enable nodes', () => {
+  const dLatchInput = { ...getInitialLabInputState(), dLatchD: 1 as const, dLatchEnable: 1 as const };
+  const dLatchMemory = applyLabInputTransition({
+    circuitId: 'd-latch',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: dLatchInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const dLatchSnapshot = createCircuitSnapshot('d-latch', dLatchInput, dLatchMemory);
+
+  assert.equal(getProbeValue(dLatchSnapshot, 'd-latch-input-enable'), '1');
+  assert.equal(getProbeValue(dLatchSnapshot, 'd-latch-output-q'), '1');
+
+  const registerInput = {
+    ...getInitialLabInputState(),
+    registerCellD: 1 as const,
+    registerCellWriteEnable: 1 as const,
+    registerCellClock: 1 as const,
+  };
+  const registerMemory = applyLabInputTransition({
+    circuitId: 'register-cell',
+    previousInputState: getInitialLabInputState(),
+    nextInputState: registerInput,
+    memoryState: getInitialLabMemoryState(),
+  });
+  const registerSnapshot = createCircuitSnapshot('register-cell', registerInput, registerMemory);
+
+  assert.equal(getProbeValue(registerSnapshot, 'register-cell-input-clock'), '1');
+  assert.equal(getProbeValue(registerSnapshot, 'register-cell-output-q'), '1');
+});
+
+test('workspace lab reset initializes stateful memory safely', () => {
+  const memoryState = getInitialLabMemoryState();
+
+  assert.equal(memoryState.srQ, 0);
+  assert.equal(memoryState.srQBar, 1);
+  assert.equal(memoryState.dLatchQ, 0);
+  assert.equal(memoryState.dFlipFlop.q, 0);
+  assert.equal(memoryState.dFlipFlop.clk, 0);
+  assert.equal(memoryState.registerCell.q, 0);
+  assert.equal(memoryState.registerCell.writeEnable, 0);
 });
 
 test('NAND SR latch holds, sets, resets, and reports invalid state', () => {

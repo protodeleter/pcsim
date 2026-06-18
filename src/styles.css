@@ -430,6 +430,171 @@ h1 {
   font-weight: 950;
 }
 
+.lab-preset-inputs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid rgba(141, 170, 186, 0.22);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.58);
+}
+
+.lab-preset-inputs span {
+  color: #d9e8ee;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.lab-preset-inputs button {
+  min-height: 30px;
+  border: 1px solid rgba(141, 170, 186, 0.34);
+  border-radius: 7px;
+  background: #101a22;
+  color: #edf7fb;
+  padding: 0 10px;
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+
+.lab-preset-inputs button:hover {
+  border-color: rgba(93, 241, 216, 0.58);
+  background: #162630;
+}
+
+.lab-view-selector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid rgba(93, 241, 216, 0.2);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.64);
+}
+
+.lab-view-selector > span {
+  color: #d9e8ee;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.lab-view-selector > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-view-selector button {
+  min-height: 30px;
+  border: 1px solid rgba(141, 170, 186, 0.34);
+  border-radius: 7px;
+  background: #101a22;
+  color: #edf7fb;
+  padding: 0 10px;
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+
+.lab-view-selector button.active {
+  border-color: #5df1d8;
+  background: rgba(19, 67, 62, 0.94);
+  color: #f8fcff;
+  box-shadow: 0 0 18px rgba(93, 241, 216, 0.14);
+}
+
+.lab-word32-editor {
+  display: grid;
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid rgba(141, 170, 186, 0.22);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.58);
+}
+
+.lab-word32-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lab-word32-byte {
+  display: grid;
+  gap: 5px;
+}
+
+.lab-word32-byte > span {
+  color: #d9e8ee;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.lab-word32-byte > div {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(42px, 1fr));
+  gap: 5px;
+}
+
+.lab-compact-bit {
+  display: grid;
+  gap: 2px;
+  min-height: 38px;
+  border: 1px solid rgba(141, 170, 186, 0.34);
+  border-radius: 7px;
+  background: #101a22;
+  color: #edf7fb;
+  padding: 5px;
+  font-weight: 900;
+}
+
+.lab-compact-bit span {
+  color: #aebec7;
+  font-size: 0.62rem;
+}
+
+.lab-compact-bit strong {
+  color: #f8fcff;
+  font-size: 0.92rem;
+}
+
+.lab-compact-bit.active {
+  border-color: #5df1d8;
+  background: rgba(19, 67, 62, 0.94);
+  box-shadow: 0 0 16px rgba(93, 241, 216, 0.16);
+}
+
+.lab-pulse-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid rgba(246, 214, 109, 0.22);
+  border-radius: 8px;
+  background: rgba(71, 53, 6, 0.24);
+}
+
+.lab-pulse-row button {
+  min-height: 32px;
+  border: 1px solid rgba(93, 241, 216, 0.45);
+  border-radius: 7px;
+  background: #5df1d8;
+  color: #031014;
+  padding: 0 13px;
+  font-size: 0.76rem;
+  font-weight: 950;
+}
+
+.lab-pulse-row span {
+  color: #ffe89b;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
 .lab-workspace-heading {
   display: grid;
   gap: 4px;
@@ -512,6 +677,7 @@ h1 {
   font-size: 1rem;
   font-style: normal;
   font-weight: 950;
+  overflow-wrap: anywhere;
 }
 
 .lab-node-button.wide {
@@ -572,6 +738,987 @@ h1 {
 .lab-nand-canvas .lab-input-column {
   grid-row: 1 / span 7;
   grid-column: 1;
+}
+
+.lab-stateful-canvas {
+  align-content: center;
+  gap: 14px;
+}
+
+.lab-stateful-row,
+.lab-feedback-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+.lab-feedback-row {
+  padding: 8px;
+  border: 1px dashed rgba(93, 241, 216, 0.22);
+  border-radius: 8px;
+  background: rgba(14, 58, 55, 0.18);
+}
+
+.lab-bit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(108px, 1fr));
+  gap: 8px;
+  width: min(100%, 720px);
+}
+
+.lab-bit-grid.eight-bit {
+  grid-template-columns: repeat(8, minmax(74px, 1fr));
+  gap: 6px;
+  width: min(100%, 980px);
+}
+
+.lab-bit-column {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 7px;
+  border: 1px solid rgba(141, 170, 186, 0.2);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.56);
+}
+
+.lab-bit-column .lab-node-button {
+  width: 100%;
+  min-width: 0;
+}
+
+.lab-byte-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(126px, 1fr));
+  gap: 8px;
+  width: min(100%, 820px);
+}
+
+.lab-byte-column {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 7px;
+  border: 1px solid rgba(141, 170, 186, 0.2);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.56);
+}
+
+.lab-byte-column .lab-node-button {
+  width: 100%;
+  min-width: 0;
+}
+
+.lab-bit-grid.eight-bit .lab-bit-column {
+  gap: 6px;
+  padding: 6px;
+}
+
+.lab-bit-grid.eight-bit .lab-node-button {
+  min-height: 62px;
+  padding: 7px 6px;
+}
+
+.lab-bit-grid.eight-bit .lab-node-button strong {
+  font-size: 0.78rem;
+}
+
+.lab-register-cutaway {
+  grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.72fr);
+  align-items: stretch;
+  justify-items: stretch;
+  gap: 14px;
+  min-height: 410px;
+  padding: 14px;
+  background:
+    linear-gradient(rgba(121, 148, 168, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(121, 148, 168, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 30% 18%, rgba(93, 241, 216, 0.1), transparent 34%),
+    linear-gradient(145deg, #060a0d 0%, #09131a 46%, #05080b 100%);
+  background-size: 20px 20px, 20px 20px, auto, auto;
+}
+
+.cutaway-chip,
+.cell-mechanism-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(128, 155, 171, 0.3);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent 18%),
+    linear-gradient(155deg, rgba(38, 51, 60, 0.92), rgba(6, 13, 18, 0.96) 58%, rgba(3, 7, 10, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -18px 36px rgba(0, 0, 0, 0.28),
+    0 18px 38px rgba(0, 0, 0, 0.28);
+}
+
+.cutaway-chip {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(118px, 1fr) auto;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  transform: perspective(900px) rotateX(2deg);
+  transform-origin: center;
+}
+
+.cutaway-chip::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  border: 1px solid rgba(93, 241, 216, 0.16);
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, transparent 0 11%, rgba(93, 241, 216, 0.07) 11.5% 12%, transparent 12.5% 24%, rgba(246, 214, 109, 0.06) 24.5% 25%, transparent 25.5% 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 14px);
+  opacity: 0.68;
+}
+
+.chip-lid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid rgba(141, 170, 186, 0.28);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(147, 172, 188, 0.12), rgba(6, 13, 18, 0.78)),
+    rgba(11, 20, 27, 0.82);
+}
+
+.chip-lid span,
+.chip-rail span,
+.cutaway-bus span,
+.cutaway-path-pill span,
+.edge-detector-chip span,
+.mechanism-heading span,
+.mechanism-node span {
+  color: #a9bac4;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.chip-lid strong,
+.chip-rail strong,
+.cutaway-bus strong,
+.cutaway-path-pill strong,
+.edge-detector-chip strong,
+.mechanism-heading strong,
+.mechanism-node strong {
+  color: #f8fcff;
+  font-size: 0.86rem;
+  line-height: 1.15;
+}
+
+.chip-rail,
+.cutaway-bus,
+.cutaway-path-pill,
+.edge-detector-chip,
+.mechanism-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid rgba(141, 170, 186, 0.3);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(31, 44, 54, 0.95), rgba(5, 12, 17, 0.92)),
+    #0b131a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.22);
+  color: #f8fcff;
+  padding: 8px 10px;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.chip-rail.active,
+.cutaway-bus.active,
+.cutaway-path-pill.active,
+.edge-detector-chip.active,
+.mechanism-node.active {
+  border-color: rgba(93, 241, 216, 0.78);
+  background:
+    linear-gradient(145deg, rgba(19, 67, 62, 0.98), rgba(5, 19, 22, 0.95)),
+    #0b1f20;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 22px rgba(93, 241, 216, 0.18);
+}
+
+.chip-rail.dimmed,
+.cutaway-bus.dimmed,
+.cutaway-path-pill.blocked,
+.mechanism-node.dimmed {
+  opacity: 0.68;
+}
+
+.clock-rail,
+.enable-rail {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 42px;
+  background:
+    linear-gradient(90deg, rgba(116, 132, 144, 0.18), rgba(11, 20, 27, 0.88) 36%, rgba(116, 132, 144, 0.12)),
+    #0a1117;
+}
+
+.clock-rail strong,
+.enable-rail strong {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 28px;
+  border: 1px solid rgba(246, 214, 109, 0.34);
+  border-radius: 7px;
+  color: #f6d66d;
+  background: rgba(74, 56, 8, 0.5);
+}
+
+.chip-bus-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(96px, 0.72fr) minmax(96px, 0.72fr) minmax(120px, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.cutaway-bus strong {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  overflow-wrap: anywhere;
+}
+
+.input-bus {
+  border-left-color: rgba(93, 241, 216, 0.72);
+  border-left-width: 3px;
+}
+
+.output-bus {
+  border-right-color: rgba(246, 214, 109, 0.72);
+  border-right-width: 3px;
+}
+
+.cutaway-path-pill {
+  text-align: center;
+}
+
+.cell-cutaway-array {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(56px, 1fr));
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(93, 241, 216, 0.16);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(93, 241, 216, 0.08), transparent 28%),
+    rgba(4, 9, 12, 0.58);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.28);
+}
+
+.cell-cutaway-array::before,
+.cell-cutaway-array::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: rgba(141, 170, 186, 0.22);
+}
+
+.cell-cutaway-array::before {
+  top: 18px;
+}
+
+.cell-cutaway-array::after {
+  bottom: 18px;
+}
+
+.cutaway-cell {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(54px, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+  min-height: 150px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 155, 171, 0.28);
+  border-radius: 8px;
+  background:
+    linear-gradient(160deg, rgba(123, 145, 159, 0.16), rgba(12, 24, 30, 0.86) 42%, rgba(4, 9, 12, 0.95)),
+    #0a1116;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 18px rgba(0, 0, 0, 0.2);
+  color: #f8fcff;
+  padding: 8px 6px;
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.cutaway-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 46%, rgba(93, 241, 216, 0.12) 48% 52%, transparent 54%),
+    linear-gradient(180deg, rgba(246, 214, 109, 0.1), transparent 22%, transparent 74%, rgba(93, 241, 216, 0.08));
+  opacity: 0.55;
+}
+
+.cutaway-cell.selected {
+  border-color: rgba(246, 214, 109, 0.9);
+  box-shadow:
+    0 0 0 2px rgba(246, 214, 109, 0.16),
+    0 0 26px rgba(246, 214, 109, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+.cutaway-cell.charged {
+  border-color: rgba(93, 241, 216, 0.62);
+}
+
+.cutaway-cell.idle {
+  opacity: 0.78;
+}
+
+.cutaway-cell.write-mode .input-pad,
+.cutaway-cell.write-mode .cell-core {
+  border-color: rgba(93, 241, 216, 0.55);
+  box-shadow: 0 0 16px rgba(93, 241, 216, 0.12);
+}
+
+.cutaway-cell.hold-mode .output-pad,
+.cutaway-cell.hold-mode .cell-core {
+  border-color: rgba(246, 214, 109, 0.5);
+  box-shadow: 0 0 16px rgba(246, 214, 109, 0.1);
+}
+
+.cell-cap {
+  position: relative;
+  z-index: 1;
+  color: #d9e8ee;
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.cell-metal {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 22px;
+  border: 1px solid rgba(141, 170, 186, 0.24);
+  border-radius: 7px;
+  background: rgba(3, 8, 11, 0.7);
+  color: #f8fcff;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 22px;
+}
+
+.cell-core {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border: 1px solid rgba(141, 170, 186, 0.28);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(30, 42, 50, 0.92), rgba(5, 12, 17, 0.92)),
+    #0a1218;
+}
+
+.cell-core i {
+  position: absolute;
+  width: 36%;
+  height: 70%;
+  border: 1px solid rgba(93, 241, 216, 0.28);
+  border-radius: 999px;
+  background: rgba(93, 241, 216, 0.08);
+  transform: rotate(20deg);
+}
+
+.cell-core b {
+  position: relative;
+  color: #f8fcff;
+  font-size: 1.1rem;
+  font-weight: 950;
+}
+
+.edge-detector-chip {
+  justify-self: end;
+  width: min(100%, 260px);
+}
+
+.cell-mechanism-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+}
+
+.cell-mechanism-panel::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  border: 1px dashed rgba(246, 214, 109, 0.18);
+  border-radius: 8px;
+}
+
+.mechanism-heading {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.mechanism-heading strong {
+  font-size: 1rem;
+}
+
+.mechanism-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+}
+
+.mechanism-node {
+  min-height: 58px;
+}
+
+.mechanism-node strong {
+  font-size: 0.82rem;
+}
+
+.cell-mechanism-panel p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  border: 1px solid rgba(93, 241, 216, 0.22);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.64);
+  color: #d9e8ee;
+  padding: 10px;
+  font-size: 0.82rem;
+  font-weight: 780;
+  line-height: 1.35;
+}
+
+.physical-cutaway-view {
+  grid-template-columns: minmax(0, 1.34fr) minmax(250px, 0.66fr);
+  align-items: stretch;
+  justify-items: stretch;
+  gap: 14px;
+  min-height: 430px;
+  padding: 14px;
+  background:
+    linear-gradient(rgba(118, 146, 162, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(118, 146, 162, 0.04) 1px, transparent 1px),
+    radial-gradient(circle at 52% 36%, rgba(93, 241, 216, 0.08), transparent 42%),
+    linear-gradient(145deg, #04080b, #0a1218 48%, #030607);
+  background-size: 22px 22px, 22px 22px, auto, auto;
+}
+
+.physical-package,
+.physical-microscope-panel {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(132, 155, 168, 0.34);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 18%),
+    linear-gradient(155deg, rgba(44, 52, 58, 0.94), rgba(9, 14, 18, 0.96) 52%, rgba(2, 5, 8, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -22px 42px rgba(0, 0, 0, 0.3),
+    0 24px 42px rgba(0, 0, 0, 0.3);
+}
+
+.physical-package {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 14px;
+  transform: perspective(950px) rotateX(2deg);
+  transform-origin: center;
+}
+
+.package-shadow {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 16px rgba(1, 3, 5, 0.42),
+    inset 0 0 40px rgba(0, 0, 0, 0.4);
+}
+
+.package-rim {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(155, 175, 184, 0.3);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(148, 159, 165, 0.14), rgba(8, 14, 18, 0.86)),
+    #0b1218;
+}
+
+.package-rim span,
+.physical-die-probe span,
+.physical-bus-probe span,
+.physical-rail-probe span,
+.physical-path-chip span,
+.microscope-header span,
+.micro-contact span,
+.micro-gate span,
+.micro-storage span,
+.micro-loop span {
+  color: #a9bac4;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.package-rim strong,
+.physical-bus-probe strong,
+.physical-rail-probe strong,
+.physical-path-chip strong,
+.microscope-header strong,
+.micro-contact strong,
+.micro-gate strong,
+.micro-storage strong,
+.micro-loop strong {
+  color: #f8fcff;
+  font-size: 0.84rem;
+  line-height: 1.14;
+}
+
+.physical-die {
+  position: relative;
+  z-index: 1;
+  min-height: 360px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(93, 241, 216, 0.2);
+  border-radius: 8px;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.07), transparent 14%),
+    linear-gradient(90deg, rgba(93, 241, 216, 0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(246, 214, 109, 0.035) 1px, transparent 1px),
+    linear-gradient(145deg, #17242c, #0a171f 42%, #061017 100%);
+  background-size: auto, 34px 34px, 34px 34px, auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 0 42px rgba(0, 0, 0, 0.36);
+}
+
+.physical-die::before {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  pointer-events: none;
+  border: 1px solid rgba(93, 241, 216, 0.12);
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(25deg, transparent 0 16px, rgba(246, 214, 109, 0.026) 16px 17px);
+}
+
+.physical-trace-layer {
+  position: absolute;
+  inset: 12px;
+  z-index: 1;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  pointer-events: none;
+}
+
+.trace {
+  fill: none;
+  stroke: rgba(147, 166, 178, 0.32);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 10;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.38));
+}
+
+.trace-d-bus,
+.trace-q-bus {
+  stroke-width: 14;
+}
+
+.trace-clock,
+.trace-enable {
+  stroke-width: 8;
+  stroke-dasharray: 16 10;
+}
+
+.trace.active {
+  stroke: rgba(93, 241, 216, 0.82);
+  filter:
+    drop-shadow(0 0 5px rgba(93, 241, 216, 0.38))
+    drop-shadow(0 0 14px rgba(93, 241, 216, 0.18));
+}
+
+.trace.armed {
+  stroke: rgba(246, 214, 109, 0.58);
+  filter: drop-shadow(0 0 9px rgba(246, 214, 109, 0.14));
+}
+
+.trace.hold {
+  stroke: rgba(246, 214, 109, 0.76);
+  filter: drop-shadow(0 0 12px rgba(246, 214, 109, 0.16));
+}
+
+.physical-die-probe,
+.physical-bus-probe,
+.physical-rail-probe,
+.physical-path-chip,
+.micro-contact,
+.micro-gate,
+.micro-storage,
+.micro-loop {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  border: 1px solid rgba(141, 170, 186, 0.28);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(26, 39, 48, 0.9), rgba(5, 11, 15, 0.86)),
+    #0a1218;
+  color: #edf7fb;
+  padding: 7px 9px;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.physical-die-probe {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  min-height: 30px;
+  padding: 5px 8px;
+}
+
+.physical-bus-probe {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.physical-bus-probe strong {
+  justify-self: end;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  overflow-wrap: anywhere;
+}
+
+.physical-d-bus {
+  top: 58px;
+}
+
+.physical-q-bus {
+  bottom: 58px;
+}
+
+.physical-rail-probe {
+  position: absolute;
+  width: 82px;
+  min-height: 40px;
+  justify-items: center;
+  text-align: center;
+}
+
+.physical-clock-rail {
+  left: 24px;
+  top: 122px;
+}
+
+.physical-we-rail {
+  right: 24px;
+  bottom: 122px;
+}
+
+.physical-cell-row {
+  position: absolute;
+  z-index: 2;
+  left: 8%;
+  right: 8%;
+  top: 31%;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(45px, 1fr));
+  gap: 8px;
+  min-height: 142px;
+}
+
+.physical-bit-cell {
+  position: relative;
+  overflow: hidden;
+  min-height: 142px;
+  border: 1px solid rgba(130, 153, 166, 0.28);
+  border-radius: 8px;
+  background:
+    linear-gradient(160deg, rgba(145, 162, 174, 0.12), rgba(11, 24, 30, 0.84) 44%, rgba(3, 8, 11, 0.94)),
+    #0a1217;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -15px 24px rgba(0, 0, 0, 0.24);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.physical-bit-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 44%, rgba(93, 241, 216, 0.08) 47% 53%, transparent 56%),
+    repeating-linear-gradient(0deg, transparent 0 14px, rgba(255, 255, 255, 0.03) 14px 15px);
+}
+
+.physical-bit-cell.dimmed {
+  opacity: 0.74;
+}
+
+.physical-bit-cell.charged {
+  border-color: rgba(93, 241, 216, 0.6);
+}
+
+.physical-bit-cell.changed {
+  box-shadow:
+    0 0 26px rgba(93, 241, 216, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.physical-bit-cell.selected {
+  border-color: rgba(246, 214, 109, 0.92);
+  box-shadow:
+    0 0 0 2px rgba(246, 214, 109, 0.16),
+    0 0 34px rgba(246, 214, 109, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transform: translateY(-2px);
+}
+
+.physical-cell-index {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  color: #d9e8ee;
+  font-size: 0.7rem;
+  font-weight: 950;
+}
+
+.physical-contact,
+.physical-storage-node {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+}
+
+.physical-contact {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(141, 170, 186, 0.34);
+  background: rgba(124, 142, 153, 0.2);
+}
+
+.physical-contact-d {
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.physical-contact-q {
+  right: 8px;
+  bottom: 28px;
+}
+
+.physical-storage-node {
+  inset: 50% auto auto 50%;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(93, 241, 216, 0.26);
+  background:
+    radial-gradient(circle, rgba(93, 241, 216, 0.2), rgba(14, 58, 55, 0.12) 55%, rgba(0, 0, 0, 0.18));
+  transform: translate(-50%, -50%);
+}
+
+.physical-contact.active,
+.physical-storage-node.active {
+  border-color: rgba(93, 241, 216, 0.92);
+  background: rgba(93, 241, 216, 0.75);
+  box-shadow:
+    0 0 12px rgba(93, 241, 216, 0.45),
+    0 0 26px rgba(93, 241, 216, 0.18);
+}
+
+.physical-path-status {
+  position: absolute;
+  z-index: 4;
+  left: 18px;
+  right: 18px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.physical-path-chip {
+  min-height: 45px;
+}
+
+.physical-path-chip.active,
+.physical-bus-probe.active,
+.physical-rail-probe.active,
+.micro-contact.active,
+.micro-gate.active,
+.micro-storage.active,
+.micro-loop.active {
+  border-color: rgba(93, 241, 216, 0.76);
+  background:
+    linear-gradient(145deg, rgba(19, 67, 62, 0.96), rgba(4, 16, 19, 0.9)),
+    #0b1f20;
+  box-shadow: 0 0 22px rgba(93, 241, 216, 0.16);
+}
+
+.physical-path-chip.armed {
+  border-color: rgba(246, 214, 109, 0.62);
+  background:
+    linear-gradient(145deg, rgba(80, 64, 18, 0.72), rgba(14, 13, 8, 0.9)),
+    #161308;
+}
+
+.physical-path-chip.blocked {
+  opacity: 0.68;
+}
+
+.physical-die-probe.selected,
+.physical-bus-probe.selected,
+.physical-rail-probe.selected,
+.physical-path-chip.selected {
+  border-color: rgba(246, 214, 109, 0.92);
+  box-shadow:
+    0 0 0 2px rgba(246, 214, 109, 0.14),
+    0 0 22px rgba(246, 214, 109, 0.16);
+}
+
+.physical-microscope-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+}
+
+.physical-microscope-panel::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed rgba(246, 214, 109, 0.18);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.microscope-header,
+.microscope-cell-cutaway,
+.physical-microscope-panel p {
+  position: relative;
+  z-index: 1;
+}
+
+.microscope-header {
+  display: grid;
+  gap: 3px;
+}
+
+.microscope-header strong {
+  font-size: 1rem;
+}
+
+.microscope-cell-cutaway {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(93, 241, 216, 0.16);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(93, 241, 216, 0.06), transparent 42%),
+    rgba(4, 9, 12, 0.62);
+}
+
+.micro-storage {
+  grid-column: 1 / -1;
+  min-height: 66px;
+  justify-items: center;
+  text-align: center;
+}
+
+.micro-contact,
+.micro-gate,
+.micro-loop {
+  min-height: 54px;
+}
+
+.physical-microscope-panel p {
+  margin: 0;
+  border: 1px solid rgba(141, 170, 186, 0.24);
+  border-radius: 8px;
+  background: rgba(5, 10, 14, 0.66);
+  color: #d9e8ee;
+  padding: 10px;
+  font-size: 0.82rem;
+  font-weight: 780;
+  line-height: 1.35;
 }
 
 .lab-state-strip {
@@ -790,6 +1937,8 @@ h1 {
 .waveform-rows {
   display: grid;
   gap: 9px;
+  max-height: 200px;
+  overflow: auto;
 }
 
 .waveform-row {
@@ -894,6 +2043,7 @@ h1 {
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   min-height: 220px;
+  max-height: 200px;
 }
 
 .lab-trace-list {
@@ -953,6 +2103,28 @@ h1 {
   .lab-mode-selector {
     width: 100%;
   }
+
+  .lab-register-cutaway {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .cutaway-chip {
+    transform: none;
+  }
+
+  .cell-cutaway-array {
+    grid-template-columns: repeat(4, minmax(74px, 1fr));
+  }
+
+  .physical-cutaway-view {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .physical-package {
+    transform: none;
+  }
 }
 
 @media (max-width: 620px) {
@@ -1004,6 +2176,58 @@ h1 {
   .lab-nand-canvas .lab-input-column {
     grid-column: 1;
     grid-row: auto;
+  }
+
+  .chip-bus-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cell-cutaway-array {
+    grid-template-columns: repeat(2, minmax(112px, 1fr));
+  }
+
+  .cutaway-cell {
+    min-height: 128px;
+  }
+
+  .edge-detector-chip {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .physical-die {
+    min-height: 500px;
+  }
+
+  .physical-cell-row {
+    top: 25%;
+    grid-template-columns: repeat(4, minmax(54px, 1fr));
+    min-height: 220px;
+  }
+
+  .physical-bit-cell {
+    min-height: 102px;
+  }
+
+  .physical-bus-probe,
+  .physical-path-status {
+    left: 10px;
+    right: 10px;
+  }
+
+  .physical-path-status,
+  .microscope-cell-cutaway {
+    grid-template-columns: 1fr;
+  }
+
+  .physical-clock-rail {
+    left: 10px;
+    top: 116px;
+  }
+
+  .physical-we-rail {
+    right: 10px;
+    bottom: 116px;
   }
 }
 
